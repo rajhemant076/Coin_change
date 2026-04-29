@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coin Change Solver — Dynamic Programming in C</title>
+  <meta name="description" content="Interactive Coin Change Problem Solver using bottom-up Dynamic Programming in C. Find minimum coins and total ways with step-by-step DP table visualization." />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- PDF Export Library (CDN) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+</head>
+
+<body>
+  <!-- Animated background blob canvas -->
+  <div class="bg-canvas" aria-hidden="true"></div>
+
+  <!-- ═══════════════════════════  NAVBAR  ══════════════════════════════════ -->
+  <header>
+    <nav class="navbar" role="navigation" aria-label="Main navigation">
+      <div class="nav-brand">
+        <div class="nav-logo" aria-hidden="true">🪙</div>
+        <span class="nav-title">Coin Change DP Solver</span>
+      </div>
+      <div class="nav-actions">
+        <button id="themeToggle" aria-label="Toggle dark/light mode">
+          <span>☀️</span> Light
+        </button>
+        <button id="exportBtn" aria-label="Export results as PDF">
+          📄 Export PDF
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ═══════════════════════════  HERO  ════════════════════════════════════ -->
+  <section class="hero" aria-labelledby="heroHeading">
+    <div class="hero-badge">
+      <span class="pulse-dot" aria-hidden="true"></span>
+      Dynamic Programming · C Language Backend
+    </div>
+
+    <h1 id="heroHeading">
+      Coin Change Problem<br/>
+      <span class="grad-text">Solver &amp; Visualizer</span>
+    </h1>
+
+    <p class="hero-sub">
+      Enter your coin denominations and a target amount. The backend C program
+      uses <strong>bottom-up Dynamic Programming</strong> to find the minimum
+      coins required and total number of combinations — with full DP table output.
+    </p>
+
+    <!-- Complexity Badges -->
+    <div class="complexity-row" role="list" aria-label="Algorithm complexities">
+      <span class="badge badge-time" role="listitem">⏱ Time: O(n × amount)</span>
+      <span class="badge badge-space" role="listitem">💾 Space: O(amount)</span>
+      <span class="badge badge-time" role="listitem">⚡ Bottom-Up DP</span>
+      <span class="badge badge-space" role="listitem">🔁 Unbounded Knapsack</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════  MAIN CONTENT  ════════════════════════════════ -->
+  <main class="container" id="main-content">
+
+    <!-- Preset Buttons -->
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1.25rem;animation:fadeUp .6s ease .05s both">
+      <span style="font-size:.8rem;color:var(--text-muted);align-self:center;font-weight:600">PRESETS:</span>
+      <button class="preset-btn" data-coins="1,5,10,25" data-amount="41"
+              style="background:rgba(108,99,255,.15);border:1px solid rgba(108,99,255,.3);color:#c4b5fd;border-radius:99px;padding:.3rem .9rem;font-size:.8rem;font-weight:600;cursor:pointer"
+              aria-label="Load preset: US Coins, Amount 41">🇺🇸 US Coins (41¢)</button>
+      <button class="preset-btn" data-coins="1,2,5,10,20,50" data-amount="67"
+              style="background:rgba(0,210,255,.1);border:1px solid rgba(0,210,255,.25);color:#67e8f9;border-radius:99px;padding:.3rem .9rem;font-size:.8rem;font-weight:600;cursor:pointer"
+              aria-label="Load preset: Euro Coins, Amount 67">🇪🇺 Euro Coins (67¢)</button>
+      <button class="preset-btn" data-coins="1,3,4" data-amount="6"
+              style="background:rgba(67,233,123,.1);border:1px solid rgba(67,233,123,.25);color:#86efac;border-radius:99px;padding:.3rem .9rem;font-size:.8rem;font-weight:600;cursor:pointer"
+              aria-label="Load preset: Classic DP example">📚 Classic DP (6)</button>
+      <button class="preset-btn" data-coins="2" data-amount="3"
+              style="background:rgba(246,79,89,.1);border:1px solid rgba(246,79,89,.25);color:#fca5a5;border-radius:99px;padding:.3rem .9rem;font-size:.8rem;font-weight:600;cursor:pointer"
+              aria-label="Load preset: Impossible case">🚫 Impossible Case</button>
+    </div>
+
+    <!-- ── Two-Column Layout ─────────────────────────────────────────────── -->
+    <div class="layout-grid">
+
+      <!-- ╔══════════════════ INPUT PANEL ══════════════════╗ -->
+      <section class="card input-panel" aria-labelledby="inputPanelTitle">
+        <h2 class="card-title" id="inputPanelTitle">Input Configuration</h2>
+
+        <!-- Number of Denominations -->
+        <div class="form-group">
+          <label class="form-label" for="numCoins">
+            Number of Denominations <span>(1 – 200)</span>
+          </label>
+          <input
+            type="number"
+            id="numCoins"
+            class="form-input"
+            placeholder="e.g. 4"
+            min="1" max="200"
+            aria-describedby="errNumCoins"
+          />
+          <p class="error-msg" id="errNumCoins" role="alert"></p>
+        </div>
+
+        <!-- Coin Values -->
+        <div class="form-group">
+          <label class="form-label" for="coinValues">
+            Coin Denominations <span>(comma-separated)</span>
+          </label>
+          <input
+            type="text"
+            id="coinValues"
+            class="form-input"
+            placeholder="e.g. 1, 5, 10, 25"
+            aria-describedby="errCoinValues"
+          />
+          <p class="error-msg" id="errCoinValues" role="alert"></p>
+          <!-- Live coin tags preview -->
+          <div id="coinTags" class="coin-tags" aria-live="polite" aria-label="Coin tags preview"></div>
+        </div>
+
+        <!-- Target Amount -->
+        <div class="form-group">
+          <label class="form-label" for="amount">
+            Target Amount <span>(0 – 100,000)</span>
+          </label>
+          <input
+            type="number"
+            id="amount"
+            class="form-input"
+            placeholder="e.g. 41"
+            min="0" max="100000"
+            aria-describedby="errAmount"
+          />
+          <p class="error-msg" id="errAmount" role="alert"></p>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <!-- Mode Selector -->
+        <p class="form-label" style="margin-bottom:.6rem">Solve Mode</p>
+        <div class="mode-select" role="group" aria-label="Solve mode selection">
+          <button class="mode-btn" data-mode="min"  aria-pressed="false">⚡ Min Coins</button>
+          <button class="mode-btn" data-mode="ways" aria-pressed="false">🔢 Total Ways</button>
+          <button class="mode-btn active" data-mode="both" aria-pressed="true">🎯 Both</button>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="btn-row" role="group" aria-label="Solve actions">
+          <button class="btn btn-primary" id="btnSolveMin" aria-label="Solve minimum coins problem">
+            <span class="btn-icon">⚡</span>
+            <div class="spinner" aria-hidden="true"></div>
+            Min Coins
+          </button>
+          <button class="btn btn-secondary" id="btnSolveWays" aria-label="Solve total ways problem">
+            <span class="btn-icon">🔢</span>
+            <div class="spinner" aria-hidden="true"></div>
+            Total Ways
+          </button>
+        </div>
+        <div class="btn-row-full" style="margin-top:.6rem;display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+          <button class="btn btn-primary" id="btnSolveAll"
+                  style="background:linear-gradient(135deg,#43e97b,#38f9d7);color:#0d1526"
+                  aria-label="Solve both problems">
+            <span class="btn-icon">🎯</span>
+            <div class="spinner" aria-hidden="true"></div>
+            Solve Both
+          </button>
+          <button class="btn btn-danger" id="btnReset" aria-label="Reset all inputs">
+            <span class="btn-icon">🔄</span> Reset
+          </button>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <!-- Keyboard shortcut hint -->
+        <p style="font-size:.78rem;color:var(--text-muted);text-align:center">
+          💡 Press <kbd style="background:rgba(255,255,255,.08);border:1px solid var(--glass-border);padding:.15rem .4rem;border-radius:4px;font-family:monospace">Ctrl + Enter</kbd> to solve
+        </p>
+      </section>
+      <!-- ╚══════════════════════════════════════════════════╝ -->
+
+      <!-- ╔══════════════════ RESULTS PANEL ════════════════════╗ -->
+      <section class="card results-panel" id="resultsPanel" aria-labelledby="resultsPanelTitle" aria-live="polite">
+        <h2 class="card-title" id="resultsPanelTitle">Results &amp; Visualization</h2>
+
+        <!-- ── Placeholder (shown before any solve) ── -->
+        <div class="results-placeholder" id="placeholder" aria-label="No results yet">
+          <div class="icon-big" aria-hidden="true">🪙</div>
+          <p>Enter your inputs and press <strong>Solve</strong> to see results.</p>
+          <p style="font-size:.82rem">DP table, chosen coins, and greedy comparison will appear here.</p>
+        </div>
+
+        <!-- ── Actual Results ── -->
+        <div id="resultsInner" class="hidden">
+
+          <!-- Stats Row -->
+          <div class="stats-row" role="list" aria-label="Solution statistics">
+            <div class="stat-card" role="listitem">
+              <div class="stat-value" id="statMinCoins" aria-label="Minimum coins">—</div>
+              <div class="stat-label">Min Coins</div>
+            </div>
+            <div class="stat-card" role="listitem">
+              <div class="stat-value" id="statWays" aria-label="Total ways">—</div>
+              <div class="stat-label">Total Ways</div>
+            </div>
+            <div class="stat-card" role="listitem">
+              <div class="stat-value" id="statTime" style="font-size:1.3rem" aria-label="Execution time">—</div>
+              <div class="stat-label">Exec Time</div>
+              <!-- Animated time bar -->
+              <div class="time-bar-container" aria-hidden="true">
+                <div class="time-bar" id="timeBar"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabs -->
+          <div class="tabs" role="tablist" aria-label="Result sections">
+            <button class="tab active" data-tab="tabCoins" role="tab" aria-selected="true">🪙 Coins</button>
+            <button class="tab" data-tab="tabDPMin"  role="tab" aria-selected="false">📊 DP Min</button>
+            <button class="tab" data-tab="tabDPWays" role="tab" aria-selected="false">📊 DP Ways</button>
+            <button class="tab" data-tab="tabCompare"role="tab" aria-selected="false">⚔️ Compare</button>
+            <button class="tab" data-tab="tabInfo"   role="tab" aria-selected="false">ℹ️ Info</button>
+          </div>
+
+          <!-- TAB: Coins -->
+          <div id="tabCoins" class="tab-content active" role="tabpanel">
+            <div class="coins-display">
+              <p class="form-label" style="margin-bottom:.6rem">Optimal Coins Chosen</p>
+              <div id="chosenCoinsList" class="coins-list" aria-live="polite" aria-label="Chosen coins"></div>
+            </div>
+
+            <!-- Complexity info inline -->
+            <div style="background:rgba(108,99,255,.08);border:1px solid rgba(108,99,255,.2);border-radius:var(--radius-sm);padding:.9rem 1rem;font-size:.83rem;color:var(--text-secondary)">
+              <strong style="color:#c4b5fd">Algorithm:</strong> Unbounded Knapsack bottom-up DP.<br/>
+              <strong style="color:#c4b5fd">Recurrence:</strong>
+              <code style="font-family:'JetBrains Mono',monospace;color:#67e8f9">dp[j] = min(dp[j], dp[j-coin]+1)</code><br/>
+              <strong style="color:#c4b5fd">Base case:</strong>
+              <code style="font-family:'JetBrains Mono',monospace;color:#67e8f9">dp[0] = 0</code>
+            </div>
+          </div>
+
+          <!-- TAB: DP Min Table -->
+          <div id="tabDPMin" class="tab-content" role="tabpanel">
+            <div class="dp-section" id="dpMinSection">
+              <p class="form-label" style="margin-bottom:.6rem">DP Table — Minimum Coins</p>
+              <div class="dp-table-wrapper">
+                <table class="dp-table" aria-label="Minimum coins DP table">
+                  <thead id="dpMinTableHead"></thead>
+                  <tbody id="dpMinTableBody"></tbody>
+                </table>
+              </div>
+              <p class="dp-table-note">Purple column = target amount. ∞ = unreachable. Showing ≤ 201 entries.</p>
+            </div>
+          </div>
+
+          <!-- TAB: DP Ways Table -->
+          <div id="tabDPWays" class="tab-content" role="tabpanel">
+            <div class="dp-section" id="dpWaysSection">
+              <p class="form-label" style="margin-bottom:.6rem">DP Table — Total Ways (Combinations)</p>
+              <div class="dp-table-wrapper">
+                <table class="dp-table" aria-label="Total ways DP table">
+                  <thead id="dpWaysTableHead"></thead>
+                  <tbody id="dpWaysTableBody"></tbody>
+                </table>
+              </div>
+              <p class="dp-table-note">
+                <strong style="color:#c4b5fd">Recurrence:</strong>
+                <code style="font-family:'JetBrains Mono',monospace">dp[j] += dp[j-coin]</code>
+                | Outer loop = coins (avoids duplicates)
+              </p>
+            </div>
+          </div>
+
+          <!-- TAB: Compare -->
+          <div id="tabCompare" class="tab-content" role="tabpanel">
+            <div id="compareSection">
+              <p class="form-label" style="margin-bottom:.8rem">DP vs. Greedy Algorithm Comparison</p>
+              <div class="compare-row">
+                <div class="compare-card dp-card">
+                  <div class="compare-label">Dynamic Programming</div>
+                  <div class="compare-value" id="dpMinVal">—</div>
+                  <div class="compare-note">Always optimal</div>
+                </div>
+                <div class="compare-card greedy-card">
+                  <div class="compare-label">Greedy Heuristic</div>
+                  <div class="compare-value" id="greedyMinVal">—</div>
+                  <div class="compare-note">May be suboptimal</div>
+                </div>
+              </div>
+              <p id="compareNote" style="text-align:center;font-size:.85rem;font-weight:600;margin-top:.5rem"></p>
+
+              <div style="margin-top:1rem;background:rgba(246,79,89,.07);border:1px solid rgba(246,79,89,.2);border-radius:var(--radius-sm);padding:.9rem 1rem;font-size:.83rem;color:var(--text-secondary)">
+                <strong style="color:#fca5a5">Why Greedy Fails:</strong> Greedy always picks the largest coin ≤ remaining
+                amount, which does not guarantee a globally optimal solution.<br/>
+                <strong>Example:</strong> Coins [1, 3, 4], Amount = 6 → Greedy picks {4,1,1} = 3 coins.
+                DP finds {3,3} = 2 coins. ✅
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB: Info -->
+          <div id="tabInfo" class="tab-content" role="tabpanel">
+            <div style="display:grid;gap:.75rem">
+              <div style="background:rgba(255,255,255,.04);border:1px solid var(--glass-border);border-radius:var(--radius-sm);padding:1rem">
+                <p style="font-size:.85rem;font-weight:700;color:#c4b5fd;margin-bottom:.5rem">⏱ Time Complexity</p>
+                <p class="mono" style="font-size:.82rem;color:var(--text-secondary)">O(n × amount)</p>
+                <p style="font-size:.78rem;color:var(--text-muted);margin-top:.3rem">n = number of coin denominations. For each of the n coins, we iterate over all amounts 0…amount.</p>
+              </div>
+              <div style="background:rgba(255,255,255,.04);border:1px solid var(--glass-border);border-radius:var(--radius-sm);padding:1rem">
+                <p style="font-size:.85rem;font-weight:700;color:#67e8f9;margin-bottom:.5rem">💾 Space Complexity</p>
+                <p class="mono" style="font-size:.82rem;color:var(--text-secondary)">O(amount)</p>
+                <p style="font-size:.78rem;color:var(--text-muted);margin-top:.3rem">Only a 1-D array of size (amount+1) is used — no 2-D matrix needed due to the unbounded knapsack structure.</p>
+              </div>
+              <div style="background:rgba(255,255,255,.04);border:1px solid var(--glass-border);border-radius:var(--radius-sm);padding:1rem">
+                <p style="font-size:.85rem;font-weight:700;color:#86efac;margin-bottom:.5rem">🔧 Stack Architecture</p>
+                <p style="font-size:.78rem;color:var(--text-secondary);line-height:1.7">
+                  <strong>Frontend</strong> (HTML/CSS/JS) → HTTP POST →
+                  <strong>Flask Bridge</strong> (app.py) → subprocess →
+                  <strong>C Binary</strong> (coinchange.c) →
+                  JSON stdout → parsed by Flask → returned to browser.
+                </p>
+              </div>
+              <div style="background:rgba(255,255,255,.04);border:1px solid var(--glass-border);border-radius:var(--radius-sm);padding:1rem">
+                <p style="font-size:.85rem;font-weight:700;color:#fcd34d;margin-bottom:.5rem">📋 Execution Time</p>
+                <p class="mono" style="font-size:.82rem;color:var(--text-secondary)" id="statExecTime">—</p>
+                <p style="font-size:.78rem;color:var(--text-muted);margin-top:.3rem">C binary timing using CLOCK_MONOTONIC (nanosecond precision). Excludes network and parsing overhead.</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <!-- /#resultsInner -->
+
+      </section>
+      <!-- ╚════════════════════════════════════════════════════╝ -->
+
+    </div>
+    <!-- /.layout-grid -->
+
+  </main>
+
+  <!-- ═══════════════════════════  FOOTER  ══════════════════════════════════ -->
+  <footer role="contentinfo">
+    <p>
+      Built with ❤️ using <strong>C</strong> (DP backend) + <strong>Python Flask</strong> (bridge) + <strong>Vanilla JS</strong> (frontend)<br/>
+      Algorithm: Bottom-Up Dynamic Programming · Unbounded Coin Change
+    </p>
+  </footer>
+
+  <!-- ═══════════════════════════  TOAST  ═══════════════════════════════════ -->
+  <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Script -->
+  <script src="script.js"></script>
+</body>
+</html>

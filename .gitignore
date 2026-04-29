@@ -1,0 +1,57 @@
+# ─── Compiled C Binaries ──────────────────────────────────────
+*.exe
+*.out
+*.o
+*.a
+*.dll
+*.so
+*.dylib
+
+# ─── Python ───────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+pip-wheel-metadata/
+
+# Virtual environments
+venv/
+.venv/
+env/
+.env/
+ENV/
+
+# ─── Generated / Output Files ─────────────────────────────────
+*.pdf
+*.docx
+*.xlsx
+*.pptx
+
+# ─── Temp / Test Artifacts ────────────────────────────────────
+test_input.json
+test_terminal.txt
+*.log
+*.tmp
+*.bak
+
+# ─── OS & Editor ──────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# JetBrains IDEs
+.idea/
+
+# ─── Node (if ever used) ──────────────────────────────────────
+node_modules/
+npm-debug.log*
