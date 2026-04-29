@@ -148,7 +148,7 @@ static int greedy_min_coins(int *coins, int n, int amount,
         for (int j = i + 1; j < n; j++)
             if (sorted[j] > sorted[i])
             {
-                int t = sorted[i];`
+                int t = sorted[i];
                 sorted[i] = sorted[j];
                 sorted[j] = t;
             }
