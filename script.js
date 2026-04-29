@@ -18,7 +18,7 @@
 "use strict";
 
 /* ── API Configuration ───────────────────────────────────────────────────── */
-const API_BASE = "http://localhost:5000";
+const API_BASE = "";  // relative URL — works on localhost AND on Render/any deployment
 
 /* ── DOM References ──────────────────────────────────────────────────────── */
 const $ = (sel) => document.querySelector(sel);
