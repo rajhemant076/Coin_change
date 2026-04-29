@@ -38,7 +38,9 @@ EXE_PATH    = EXE_WIN if IS_WINDOWS else EXE_LINUX
 
 # ── Compile lock (prevent race conditions on first request) ───────────────────
 _compile_lock = threading.Lock()
-_compiled     = False
+# Treat pre-built binary (copied by Docker) as already compiled
+_compiled     = os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                               "coinchange" if platform.system() != "Windows" else "coinchange.exe"))
 
 app = Flask(__name__, static_folder=BASE_DIR, static_url_path="")
 CORS(app)   # Allow cross-origin requests from the frontend
@@ -47,15 +49,34 @@ CORS(app)   # Allow cross-origin requests from the frontend
 
 def compile_c() -> dict:
     """
-    Compile coinchange.c using gcc.
+    Compile coinchange.c using gcc, OR use a pre-built binary.
+
+    On Render/Docker the binary is already compiled in the builder stage
+    and copied to the working directory — gcc is NOT available at runtime.
+    This function gracefully falls back to the pre-built binary.
+
     Returns {"ok": True} or {"ok": False, "error": "..."}
     """
     global _compiled
+
+    # ── Case 1: already compiled this session ─────────────────────────────────
     if _compiled and os.path.isfile(EXE_PATH):
         return {"ok": True}
 
+    # ── Case 2: pre-built binary exists (Docker / Render) — no gcc needed ─────
+    if os.path.isfile(EXE_PATH):
+        # Ensure the binary is executable (Linux Docker images may lack +x)
+        if not IS_WINDOWS:
+            try:
+                os.chmod(EXE_PATH, 0o755)
+            except OSError:
+                pass
+        _compiled = True
+        return {"ok": True}
+
+    # ── Case 3: try to compile from source (local dev with gcc installed) ──────
     if not os.path.isfile(C_SRC):
-        return {"ok": False, "error": f"Source not found: {C_SRC}"}
+        return {"ok": False, "error": f"Neither pre-built binary nor source found at {BASE_DIR}"}
 
     cmd = ["gcc", "-O2", "-o", EXE_PATH, C_SRC, "-lm"]
     try:
@@ -67,7 +88,7 @@ def compile_c() -> dict:
         _compiled = True
         return {"ok": True}
     except FileNotFoundError:
-        return {"ok": False, "error": "gcc not found. Please install GCC."}
+        return {"ok": False, "error": "gcc not found and no pre-built binary exists."}
     except subprocess.TimeoutExpired:
         return {"ok": False, "error": "Compilation timed out."}
 

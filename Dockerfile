@@ -8,8 +8,9 @@ RUN gcc -O2 -o coinchange coinchange.c -lm
 FROM python:3.11-slim
 WORKDIR /app
 
-# Copy pre-compiled binary from builder
+# Copy pre-compiled binary from builder and make it executable
 COPY --from=builder /build/coinchange ./coinchange
+RUN chmod +x ./coinchange
 
 # Install Python dependencies
 COPY requirements.txt .
